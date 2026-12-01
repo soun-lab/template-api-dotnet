@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Todo acesso ao Firestore passa pela API, que usa o Admin SDK e não é
+// afetada por estas regras. Clientes (app, web) não acessam o banco direto,
+// então tudo é negado por padrão. Liberar uma coleção aqui exige refinamento
+// e um teste em tests/firestore-rules/rules.test.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

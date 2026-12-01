@@ -1,0 +1,5 @@
+{
+  "dotnet.defaultSolution": "TemplateApi.slnx",
+  "editor.formatOnSave": true,
+  "files.eol": "\n"
+}

@@ -1,0 +1,19 @@
+name: auto-promote
+
+# Depois de um deploy com sucesso, abre o PR para o próximo ambiente
+# (develop → release, release → main). O merge é manual.
+on:
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
+    branches: [develop, release]
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    if: ${{ !github.event.repository.is_template }}
+    uses: soun-lab/workflows/.github/workflows/api-auto-promote.yml@v1
+    secrets:
+      GH_PAT: ${{ secrets.GH_PAT }}

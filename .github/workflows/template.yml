@@ -1,0 +1,116 @@
+name: template
+
+# Só do repositório de template (o init apaga este arquivo).
+# Cria um repositório novo numa cópia, roda o init e confere que ele nasce verde:
+# nenhum marcador sobra, nenhuma chave nem projeto GCP fica escrito, as workflows geradas
+# passam no actionlint e a API gerada passa no build, no contrato e nos testes
+# (inclusive regras e repositórios no emulador do Firestore).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  novo-repo:
+    name: Repo novo pelo init
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Repositório público: nenhuma chave nem projeto de verdade escritos nos arquivos.
+      - name: Nenhuma chave nem projeto GCP escritos
+        run: |
+          padrao='AIza[0-9A-Za-z_-]{20,}|-----BEGIN|"type": *"service_account"|ghp_[0-9A-Za-z]{30,}|github_pat_'
+          if grep -rnE "$padrao" --exclude-dir=.git --exclude-dir=node_modules --exclude=template.yml .; then
+            echo "::error::Achei algo com cara de chave. Troque por secret ou variável."
+            exit 1
+          fi
+          if [ -e .firebaserc ]; then
+            echo "::error::.firebaserc fixa um projeto. O projeto de cada ambiente vem de vars.GCP_PROJECT_*."
+            exit 1
+          fi
+          # ProjectId só pode ficar vazio ou apontar para um projeto demo- (emulador).
+          if grep -rnE '"ProjectId": *"[^"]+"' --include='appsettings*.json' src | grep -vE '"ProjectId": *"demo-'; then
+            echo "::error::Projeto GCP escrito no appsettings. Ele vem do deploy (Firebase__ProjectId)."
+            exit 1
+          fi
+
+      - name: Copiar o template para um repositório novo
+        run: |
+          mkdir -p "$RUNNER_TEMP/meu-produto-api"
+          tar --exclude=.git -cf - . | tar -xf - -C "$RUNNER_TEMP/meu-produto-api"
+          git -C "$RUNNER_TEMP/meu-produto-api" init -q   # o actionlint só roda dentro de um repositório git
+
+      - name: Rodar o init sem perguntas
+        working-directory: ${{ runner.temp }}/meu-produto-api
+        run: >-
+          dotnet run scripts/init.cs -- --yes --repo meu-produto-api --name MeuProduto
+          --service meu-produto-api --title "Meu Produto API" --codeowner @exemplo
+
+      - name: Nenhum marcador nem arquivo do template sobrou
+        working-directory: ${{ runner.temp }}/meu-produto-api
+        run: |
+          if grep -rnE 'template-api|TemplateApi|Template API|template:inicio' --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=bin --exclude-dir=obj .; then
+            echo "::error::Sobrou marcador do template depois do init."
+            exit 1
+          fi
+          if find . -path ./.git -prune -o -name '*TemplateApi*' -print | grep .; then
+            echo "::error::Sobrou caminho com o nome do template."
+            exit 1
+          fi
+          for f in scripts .github/workflows/template.yml TemplateApi.slnx; do
+            if [ -e "$f" ]; then echo "::error::$f devia ter sido apagado."; exit 1; fi
+          done
+          test -f MeuProduto.slnx
+          test -f src/MeuProduto.Api/MeuProduto.Api.csproj
+          test -f openapi/MeuProduto.Api.json
+          grep -q '^\* @exemplo$' .github/CODEOWNERS
+          grep -q 'service-name: meu-produto-api' .github/workflows/deploy.yml
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "init"
+          echo "Init ok."
+
+      - name: Workflows geradas (actionlint)
+        working-directory: ${{ runner.temp }}/meu-produto-api
+        run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.7 -color
+
+      - name: Build e contrato OpenAPI do repositório gerado
+        working-directory: ${{ runner.temp }}/meu-produto-api
+        run: |
+          dotnet build MeuProduto.slnx -c Release
+          if ! git diff --exit-code -- openapi/; then
+            echo "::error::O contrato gerado pela API nova diverge do arquivo trocado pelo init."
+            exit 1
+          fi
+
+      - name: Testes do repositório gerado
+        working-directory: ${{ runner.temp }}/meu-produto-api
+        run: dotnet test MeuProduto.slnx -c Release --no-build
+
+      - name: Regras e repositórios no emulador do Firestore
+        working-directory: ${{ runner.temp }}/meu-produto-api/tests/firestore-rules
+        run: |
+          npm ci
+          npm run test:emulator
+          npm run test:repositories
