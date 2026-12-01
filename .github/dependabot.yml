@@ -1,0 +1,35 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    ignore:
+      # .NET 10 é LTS: pacotes da Microsoft ficam na linha 10.x até a troca planejada de versão.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      # FluentAssertions 8+ tem licença comercial; a 7.x é Apache 2.0.
+      - dependency-name: FluentAssertions
+        update-types: ["version-update:semver-major"]
+    groups:
+      testes:
+        patterns: ["xunit*", "Moq", "coverlet.*", "Microsoft.NET.Test.Sdk", "FluentAssertions", "Microsoft.AspNetCore.Mvc.Testing"]
+      google-firebase:
+        patterns: ["FirebaseAdmin", "Google.*"]
+
+  - package-ecosystem: npm
+    directory: /tests/firestore-rules
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      firebase:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

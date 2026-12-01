@@ -1,0 +1,25 @@
+name: ci
+
+# Build, contrato OpenAPI, testes e testes no emulador do Firestore (regras e repositórios).
+# Tudo vem de soun-lab/workflows (api-ci).
+on:
+  pull_request:
+    branches: [develop, release, main]
+  push:
+    branches: ["feature/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    uses: soun-lab/workflows/.github/workflows/api-ci.yml@v1
+    with:
+      solution: TemplateApi.slnx
+      openapi-file: openapi/TemplateApi.Api.json
+      emulator-dir: tests/firestore-rules
+      emulator-scripts: test:emulator test:repositories

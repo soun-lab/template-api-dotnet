@@ -1,0 +1,16 @@
+name: auto-pr-develop
+
+# Todo push em feature/** abre (uma vez) o PR para o develop.
+on:
+  push:
+    branches: ["feature/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  pr:
+    if: ${{ !github.event.repository.is_template }}
+    uses: soun-lab/workflows/.github/workflows/api-auto-pr-develop.yml@v1
+    secrets:
+      GH_PAT: ${{ secrets.GH_PAT }}

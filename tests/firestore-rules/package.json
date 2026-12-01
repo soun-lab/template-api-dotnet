@@ -1,0 +1,16 @@
+{
+  "name": "template-api-firestore-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 rules.test.js",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-api --config ../../firebase.json \"npm test\"",
+    "test:repositories": "firebase emulators:exec --only firestore --project demo-api --config ../../firebase.json \"dotnet test ../../TemplateApi.slnx -c Release --no-build --filter FullyQualifiedName~Repositories\"",
+    "emulators": "firebase emulators:start --only firestore,auth --project demo-api --config ../../firebase.json"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0",
+    "firebase-tools": "15.37.0"
+  }
+}

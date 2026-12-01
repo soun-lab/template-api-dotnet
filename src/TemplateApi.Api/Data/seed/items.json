@@ -1,0 +1,4 @@
+[
+  { "name": "Primeiro item", "description": "Item de exemplo criado pelo --seed." },
+  { "name": "Segundo item", "description": "Troque estes dados pelos do produto." }
+]

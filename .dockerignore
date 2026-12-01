@@ -1,0 +1,16 @@
+**/.git
+**/.vs
+**/.vscode
+**/.idea
+**/bin
+**/obj
+**/node_modules
+**/.env
+**/firebase-service-account.json
+tests/
+openapi/
+postman/
+docs/
+scripts/
+.github/
+*.md

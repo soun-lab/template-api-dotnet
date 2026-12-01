@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TemplateApi.Api/TemplateApi.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TemplateApi.Api.Tests/TemplateApi.Api.Tests.csproj" />
+  </Folder>
+</Solution>
